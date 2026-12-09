@@ -1,0 +1,17 @@
+# Python environment and caches
+.venv/
+__pycache__/
+.pytest_cache/
+
+# MediaPipe's hand model: download it (see README.md)
+models/*.task
+
+# Your own Wi-Fi name and password: copy wifi_config.example.h to wifi_config.h
+firmware/robot_hand_esp32/wifi_config.h
+
+# Arduino build output
+build/
+*.bin
+
+# Each person's own tracker calibration (made by pressing O and C in the tracker)
+tracking/calibration.json
