@@ -82,7 +82,7 @@ Each phase lists how I will know it works before moving on.
 - Write down which PCA9685 channel each servo is plugged into.
 - **Done when:** output voltage confirmed, plug orientation checked, channel list written.
 
-### Phase 1: Hand tracking on the laptop
+### Phase 1: Hand tracking on the laptop (built 7 December 2026; needs a live test with a hand, see README.md)
 - Python environment (Python 3.11 + OpenCV + MediaPipe Hand Landmarker).
 - Show the camera image with the 21 hand points drawn on it.
 - Turn the points into finger values: one bend value per finger, plus thumb swing.
