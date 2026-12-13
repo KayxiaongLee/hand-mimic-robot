@@ -22,7 +22,7 @@ import time
 
 import bmesh
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 PORT = 5005
 POLL_SECONDS = 1 / 60
@@ -68,7 +68,13 @@ def _material(name: str, rgb: tuple, metallic: float = 0.0, roughness: float = 0
 
 def _box(name: str, start: Vector, direction: Vector, length: float, width: float, thick: float,
          across: Vector, material, collection, bone: str | None, armature) -> bpy.types.Object:
-    """A rounded block from `start` along `direction`, moved by `bone`."""
+    """A rounded block from `start` along `direction`, carried rigidly by `bone`.
+
+    The block is pinned to its bone (bone parenting) rather than bent by it
+    (armature deform). Moving a pinned block is just a new position for the
+    graphics card; bending one rebuilds its shape every frame, which was too
+    slow on Intel graphics (about 16 updates a second instead of 30+).
+    """
     direction = direction.normalized()
     across = across.normalized()
     depth_axis = direction.cross(across).normalized()
@@ -85,13 +91,14 @@ def _box(name: str, start: Vector, direction: Vector, length: float, width: floa
     obj.data.materials.append(material)
     bevel = obj.modifiers.new("Rounded", "BEVEL")
     bevel.width, bevel.segments = min(width, thick, length) * 0.18, 3
-    if bone:
-        group = obj.vertex_groups.new(name=bone)
-        group.add(list(range(len(mesh.vertices))), 1.0, "REPLACE")
-        mod = obj.modifiers.new("Armature", "ARMATURE")
-        mod.object = armature
-        obj.modifiers.move(len(obj.modifiers) - 1, 0)  # bend first, then round the edges
     obj.parent = armature
+    if bone:
+        # Blender attaches a bone's children at the bone's tail; cancel that offset
+        # (at rest pose) so the block stays exactly where it was built.
+        pb = armature.pose.bones[bone]
+        attach = armature.matrix_world @ pb.matrix @ Matrix.Translation((0, pb.bone.length, 0))
+        obj.parent_type, obj.parent_bone = "BONE", bone
+        obj.matrix_parent_inverse = attach.inverted()
     for poly in mesh.polygons:
         poly.use_smooth = False
     return obj
@@ -146,6 +153,7 @@ def build() -> bpy.types.Object:
 
     for pb in arm.pose.bones:
         pb.rotation_mode = "XYZ"
+    bpy.context.view_layer.update()  # pose bone positions are needed to pin the blocks
 
     shell = _material("RobotShell", (0.035, 0.035, 0.04), roughness=0.35)
     plate = _material("RobotPlate", (0.10, 0.10, 0.11), roughness=0.5)
@@ -289,8 +297,9 @@ def _look_through_camera() -> None:
                 space.shading.type = "SOLID"
                 space.shading.light = "STUDIO"
                 space.shading.color_type = "MATERIAL"
-                space.overlay.show_floor = False
-                space.overlay.show_axis_x = space.overlay.show_axis_y = False
+                # Editing overlays (outlines, grid) are not needed to watch the hand,
+                # and drawing them costs frame rate on Intel graphics.
+                space.overlay.show_overlays = False
 
 
 if __name__ == "__main__":

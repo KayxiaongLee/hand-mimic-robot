@@ -90,7 +90,7 @@ Each phase lists how I will know it works before moving on.
 - Smoothing so values do not jitter.
 - **Done when:** each value moves from about 0 to about 1 as that finger closes, the other fingers' values stay still, and the readout is steady when the hand is still.
 
-### Phase 2: Virtual hand in Blender
+### Phase 2: Virtual hand in Blender (built 7 December 2026; tested with sent test messages, not yet with a real hand on camera)
 - Build a hand in Blender with an armature (bones): palm plus five fingers, laid out like the robot.
 - A script inside Blender listens for the finger values and bends the bones live.
 - **Done when:** opening, closing and moving single fingers in front of the camera is mirrored in Blender with no visible lag.

@@ -7,6 +7,7 @@ A person's hand, seen by the laptop camera, is copied by a servo-driven robot ha
 | Folder | What is in it |
 |---|---|
 | `tracking/` | Phase 1: camera hand tracking. `hand_tracker.py` is the program; `hand_math.py` turns hand points into finger values. |
+| `blender/` | Phase 2: `robot_hand_scene.py` builds the virtual robot hand in Blender and moves it live from the tracker. |
 | `models/` | MediaPipe's hand model (`hand_landmarker.task`). |
 | `tests/` | Automatic checks, plus MediaPipe's sample hand photos in `tests/images/`. |
 
@@ -51,6 +52,24 @@ Each frame's values are also sent to `127.0.0.1:5005` (UDP, JSON) for the virtua
 
 When no hand is in view, `"hand"` is `false` and `"values"` is `null`.
 
+## Run the virtual hand (Blender)
+
+Open Blender with the hand. Each time it is started this way it builds a fresh hand, so nothing needs saving:
+
+```powershell
+& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --python blender\robot_hand_scene.py
+```
+
+Then start the tracker (above) in a second PowerShell window. The order does not matter. The text under the hand shows the link's state:
+
+- **Waiting for the tracker**: no messages arriving. Is the tracker running?
+- **Tracking**: the hand is following.
+- **No hand in view (holding last pose)**: the tracker is running but cannot see a hand.
+
+The virtual hand is a right hand with its palm towards you, so it moves like your reflection when you hold up your right hand. Like the robot, each finger has one movement (open to closed), and the thumb can also swing across the palm.
+
+On this laptop's Intel graphics the hand updates about 28 times a second, keeping up with the tracker.
+
 ## Run the checks
 
 ```powershell
@@ -58,6 +77,14 @@ When no hand is in view, `"hand"` is `false` and `"values"` is `null`.
 ```
 
 These test the angle maths and run the real hand model on four sample photos (fist, pointing up, peace sign, thumbs up) to confirm each finger reads as open or closed correctly.
+
+Checks for the Blender hand (finger and thumb bend directions, and the live link), run inside Blender with no window:
+
+```powershell
+& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b --factory-startup --python tests\blender_check.py
+```
+
+Add `-- <folder>` at the end to also save a picture of each test pose into that folder.
 
 ## Licence and credits
 
