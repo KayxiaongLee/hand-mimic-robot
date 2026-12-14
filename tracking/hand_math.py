@@ -42,6 +42,21 @@ DEFAULT_CALIBRATION = {
 }
 
 
+FINGERS = ("index", "middle", "ring", "pinky")
+
+# A finger counts as fully closed (1.0) once it bends this fraction of the way
+# from the calibrated open hand to the calibrated fist. Below that, the value
+# rises in proportion. Needed because a finger folded inside a gesture (the ring
+# and little finger in a peace sign) bends less at the knuckle than in a fist:
+# in the live test it read only 0.58-0.77 against the fist. With 0.65 those read
+# about 0.9-1.0. The thumb is not stretched: it already reached 0.7-1.0.
+FINGER_FULLY_CLOSED_AT = 0.65
+# Likewise a finger counts as fully open (0.0) below this fraction, so the small
+# wobble of a straight finger (0.07-0.10 in the live test) is not stretched into
+# a visible twitch.
+FINGER_FULLY_OPEN_BELOW = 0.05
+
+
 def _bend_degrees(u: np.ndarray, v: np.ndarray) -> float:
     """Angle between two bone directions: 0 when straight in line."""
     lengths = float(np.linalg.norm(u) * np.linalg.norm(v))
@@ -73,6 +88,8 @@ def normalise(raw: dict[str, float], calibration: dict) -> dict[str, float]:
         lo, hi = calibration["open"][name], calibration["closed"][name]
         span = hi - lo
         value = (raw[name] - lo) / span if abs(span) > 1e-6 else 0.0
+        if name in FINGERS:
+            value = (value - FINGER_FULLY_OPEN_BELOW) / (FINGER_FULLY_CLOSED_AT - FINGER_FULLY_OPEN_BELOW)
         out[name] = min(1.0, max(0.0, value))
     return out
 

@@ -44,6 +44,8 @@ A window opens showing the camera (mirrored, like a mirror) with the hand points
 
 This is saved in `tracking/calibration.json` and used every time from then on. **R** goes back to the defaults. **Q** or **Esc** quits.
 
+A finger reads fully closed (1.0) once it bends 65% of the way to your fist, and fully open (0.0) below 5%. Without that, fingers folded inside a gesture (like the ring and little finger in a peace sign) only reached about 0.6, because they bend less at the knuckle than in a fist. Both numbers are set at the top of `tracking/hand_math.py` (`FINGER_FULLY_CLOSED_AT`, `FINGER_FULLY_OPEN_BELOW`). The thumb is not adjusted.
+
 Each frame's values are also sent to `127.0.0.1:5005` (UDP, JSON) for the virtual hand:
 
 ```json
