@@ -8,6 +8,8 @@ A person's hand, seen by the laptop camera, is copied by a servo-driven robot ha
 |---|---|
 | `tracking/` | Phase 1: camera hand tracking. `hand_tracker.py` is the program; `hand_math.py` turns hand points into finger values. |
 | `blender/` | Phase 2: `robot_hand_scene.py` builds the virtual robot hand in Blender and moves it live from the tracker. |
+| `firmware/robot_hand_esp32/` | Phase 3: the program for the ESP32-CAM. It makes the "RobotHand" Wi-Fi network and drives the PCA9685 servo board. Wi-Fi name and password go in `wifi_config.h`: copy `wifi_config.example.h` to make it. |
+| `robot/` | Phase 3: `calibrate_servos.py` (find each servo's channel and safe limits), `servo_bridge.py` (makes the robot follow the tracker), `servo_config.json` (the saved limits). |
 | `models/` | MediaPipe's hand model (`hand_landmarker.task`). |
 | `tests/` | Automatic checks, plus MediaPipe's sample hand photos in `tests/images/`. |
 
@@ -72,13 +74,73 @@ The virtual hand is a right hand with its palm towards you, so it moves like you
 
 On this laptop's Intel graphics the hand updates about 28 times a second, keeping up with the tracker.
 
+## Set up the robot (Phase 3)
+
+### 1. Load the program onto the ESP32-CAM
+
+1. Put the ESP32-CAM on its MB board and plug the MB into the laptop with a micro-USB cable. The camera can stay on; it is not used.
+2. Find its COM port: in Device Manager, under "Ports (COM & LPT)", it shows as "USB-SERIAL CH340 (COMx)". If it is missing, Windows may still be installing the CH340 driver; wait a minute.
+3. Upload (replace `COM5` with your port):
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Arduino IDE\resources\app\lib\backend\resources\arduino-cli.exe" compile --upload --fqbn esp32:esp32:esp32cam -p COM5 firmware\robot_hand_esp32
+```
+
+If it says it failed to connect, press the MB's RST button just as "Connecting..." appears, then try again.
+
+### 2. Wire it to the servo board
+
+**Unplug the servo power first.** Take the ESP32-CAM off the MB, then connect 5 female-to-female jumper wires:
+
+| ESP32-CAM | PCA9685 header |
+|---|---|
+| GND | GND |
+| 3V3 | VCC (**not** 5V: 5 V on these pins damages the ESP32) |
+| IO15 | SDA |
+| IO14 | SCL |
+| 5V | V+ |
+
+Plug the servo power back in. The ESP32-CAM's red LED (on the back of the board) shows its state:
+
+- **Slow blink:** ready, waiting for the laptop.
+- **Fast blink:** it cannot find the servo board. Check the GND, VCC, SDA and SCL wires.
+- **Steady:** receiving positions.
+
+If the ESP32 keeps restarting when servos move (LED pattern starts over), the servo supply is dipping. Give the ESP32 its own 5 V supply and keep only GND shared.
+
+### 3. Join the robot's Wi-Fi
+
+On the laptop, join the Wi-Fi network **RobotHand**. The password is in `firmware/robot_hand_esp32/wifi_config.h`. The laptop has no internet while joined.
+
+### 4. Calibrate the servos (once)
+
+```powershell
+.venv\Scripts\python robot\calibrate_servos.py
+```
+
+For each channel (`[` and `]` to change), press **Right** to power it and watch which part moves. Press **N** then 1-6 to say which finger it is (**N** then **0** if it is not part of the hand, such as the camera mount servos). Step it with the arrow keys to the finger's fully open position and press **O**, then to fully closed and press **C**. **Stop as soon as the finger reaches the end of its travel or the servo buzzes**, then back off a little before saving. Pushing further strips servo gears or bends linkages. Only the channel you are working on is powered. Everything is saved to `robot/servo_config.json` as you go.
+
+### 5. Make the robot follow your hand (Phase 4)
+
+With the robot on and the laptop on the RobotHand Wi-Fi, start these in separate PowerShell windows (Blender is optional):
+
+```powershell
+.venv\Scripts\python robot\servo_bridge.py
+```
+
+```powershell
+.venv\Scripts\python tracking\hand_tracker.py
+```
+
+The bridge only moves calibrated servos, keeps them inside their saved limits and limits their speed. With the hand out of view the robot holds its pose. If the tracker stops, all servos go limp after 3 seconds. **Ctrl+C** in the bridge window switches all servos off. If the ESP32 hears nothing for 1 second (laptop closed, Wi-Fi lost), it switches all servos off by itself.
+
 ## Run the checks
 
 ```powershell
 .venv\Scripts\python -m pytest tests
 ```
 
-These test the angle maths and run the real hand model on four sample photos (fist, pointing up, peace sign, thumbs up) to confirm each finger reads as open or closed correctly.
+These test the angle maths and run the real hand model on four sample photos (fist, pointing up, peace sign, thumbs up) to confirm each finger reads as open or closed correctly. They also test the robot bridge and the calibration tool against a simulated ESP32 (`tests/fake_esp32.py`), which follows the same message rules as the real program.
 
 Checks for the Blender hand (finger and thumb bend directions, and the live link), run inside Blender with no window:
 

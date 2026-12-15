@@ -43,8 +43,9 @@ ROOT = Path(__file__).resolve().parents[1]
 MODEL_PATH = ROOT / "models" / "hand_landmarker.task"
 CALIBRATION_PATH = ROOT / "tracking" / "calibration.json"
 
-# Where each frame's finger values are sent. 5005 is the virtual hand (Phase 2).
-SEND_TO = [("127.0.0.1", 5005)]
+# Where each frame's finger values are sent: 5005 is the virtual hand (Phase 2),
+# 5007 is the robot bridge (robot/servo_bridge.py). Nothing listening is fine.
+SEND_TO = [("127.0.0.1", 5005), ("127.0.0.1", 5007)]
 
 # Calibration averages this many recent frames so one noisy frame cannot spoil it.
 CALIBRATION_FRAMES = 15

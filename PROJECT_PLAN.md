@@ -95,14 +95,14 @@ Each phase lists how I will know it works before moving on.
 - A script inside Blender listens for the finger values and bends the bones live.
 - **Done when:** opening, closing and moving single fingers in front of the camera is mirrored in Blender with no visible lag.
 
-### Phase 3: Controller + servo calibration
+### Phase 3: Controller + servo calibration (software built 7 December 2026 and tested against a simulated ESP32; needs the real board uploaded, wired and calibrated, see README.md)
 - Upload the servo program to the ESP32-CAM using the MB, then wire it to the PCA9685 as in the table above.
 - Laptop joins the ESP32's Wi-Fi network and sends test positions.
 - Calibration tool: move one servo at a time in small steps to find its safe open and closed positions. **Never drive a finger past where the linkage stops.** That strips servo gears or bends the linkages.
 - Save the limits and the direction of each servo in a settings file.
 - **Done when:** every finger moves through its full range on command without buzzing or straining at the ends.
 
-### Phase 4: Physical hand follows the real hand
+### Phase 4: Physical hand follows the real hand (bridge built with Phase 3: robot/servo_bridge.py)
 - Connect the finger values to the hardware bridge.
 - Software limits from Phase 3 are always applied, whatever the tracker sends.
 - If the hand leaves the camera view, the robot holds its last position (or opens slowly), and does not jump.

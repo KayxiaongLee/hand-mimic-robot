@@ -1,0 +1,37 @@
+{
+  "esp32_address": "192.168.4.1",
+  "esp32_port": 4210,
+  "max_speed_us_per_second": 2500,
+  "servos": {
+    "thumb_curl": {
+      "channel": null,
+      "open_us": null,
+      "closed_us": null
+    },
+    "thumb_swing": {
+      "channel": null,
+      "open_us": null,
+      "closed_us": null
+    },
+    "index": {
+      "channel": null,
+      "open_us": null,
+      "closed_us": null
+    },
+    "middle": {
+      "channel": null,
+      "open_us": null,
+      "closed_us": null
+    },
+    "ring": {
+      "channel": null,
+      "open_us": null,
+      "closed_us": null
+    },
+    "pinky": {
+      "channel": null,
+      "open_us": null,
+      "closed_us": null
+    }
+  }
+}
