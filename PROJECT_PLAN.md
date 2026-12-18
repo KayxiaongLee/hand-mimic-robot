@@ -19,7 +19,7 @@ A person moves their own hand in front of a laptop's built-in camera. Software o
 | Battery (temporary) | Blue pack of Li-ion cells (looks like 2–3 × 18650), taped, with a barrel plug into the power board. | Being replaced by a wall charger arriving 8 December 2026. See safety notes below. |
 | Pan/tilt camera mount | Round rotating base with a servo, a blue SG90 micro servo for tilt, and a small camera module on a ribbon cable. | **Not needed for the goal**, because I am using the laptop camera. Its servos may also be plugged into the PCA9685, so they will show up during calibration. |
 | NVIDIA Jetson (top left of the photos) | Not part of this project. | Ignore. |
-| ESP32-CAM + ESP32-CAM-MB | The **ESP32-CAM** (top board) is the microcontroller that will drive the servo board. The **ESP32-CAM-MB** (bottom board, micro-USB and RST button) is only a USB adapter for uploading programs to it. | The camera lens module is not needed; it can be unplugged or left on. See "What controls the servo board" below. |
+| ESP32-WROOM-32E development board | The microcontroller that drives the servo board. Bought 8 December 2026 to replace the ESP32-CAM, which was dead. | Program uploaded and running on 8 December 2026. See "What controls the servo board" below. |
 | Laptop | Built-in camera ("Integrated Camera") detected. Blender 5.3 installed. Python 3.11 available through uv. | Runs the camera tracking and the virtual hand. |
 
 ## How it will work
@@ -48,28 +48,20 @@ The tracker sends the same small message (the finger values) to both hands, so t
 
 ### The missing piece: what controls the servo board
 
-The laptop has no I2C pins, so something must sit between the laptop and the PCA9685. I have an **ESP32-CAM** for this.
+The laptop has no I2C pins, so something must sit between the laptop and the PCA9685. This is an **ESP32-WROOM-32E development board** (replaced the ESP32-CAM on 8 December 2026: that board was dead, and its USB adapter used a counterfeit FTDI chip that the Windows driver blocks). The new board has a genuine CH340 USB chip; its driver was installed on the laptop on 8 December 2026, and it appears as COM14.
 
-**The catch:** when the ESP32-CAM is plugged into its USB board (the MB), all of its pins are inside the MB's sockets, so nothing else can be connected to them. So the two boards are used like this:
+The ESP32 makes its own Wi-Fi network, **RobotHand**, and the laptop sends the finger values over it. This works anywhere, including on college networks that block devices from talking to each other. The laptop has no internet while it is joined to that network.
 
-1. **To upload a program:** ESP32-CAM sits on the MB, MB plugged into the laptop by USB.
-2. **To run the hand:** take the ESP32-CAM off the MB and connect it straight to the PCA9685 with female-to-female jumper wires. The laptop sends the finger values over **Wi-Fi**. The ESP32 can make its own small Wi-Fi network for the laptop to join, which works anywhere, including on college networks that block devices from talking to each other. The laptop has no internet while it is joined to that network.
+**Wiring (ESP32 board ↔ PCA9685 6-pin header):**
 
-**Wiring (ESP32-CAM ↔ PCA9685 6-pin header):**
-
-| ESP32-CAM pin | PCA9685 pin | Why |
+| ESP32 pin | PCA9685 pin | Why |
 |---|---|---|
 | GND | GND | Shared ground |
 | 3V3 | VCC | Powers the PCA9685's logic at 3.3 V. **Must be 3.3 V, not 5 V:** the PCA9685 board pulls its SDA/SCL lines up to VCC, and the ESP32 is damaged by 5 V on its pins. |
-| IO15 | SDA | I2C data |
-| IO14 | SCL | I2C clock |
-| 5V | V+ | Powers the ESP32-CAM from the servo supply (about 5.1 V) |
+| GPIO21 | SDA | I2C data |
+| GPIO22 | SCL | I2C clock |
 
-Pins to avoid on the ESP32-CAM: IO4 (switches on the bright white flash LED), IO16 (used inside the board for memory), IO0, IO2 and IO12 (they affect how the board starts up). Leave the micro-SD slot empty.
-
-**Risk:** powering the ESP32 from the servo supply means that when several servos move at once, the voltage can dip and the ESP32 may restart. If that happens, power the ESP32-CAM from a separate 5 V source (for example, one of the green board's USB outputs through a USB breakout) and keep only GND shared.
-
-**Simpler alternative if it gives trouble:** an ordinary ESP32 DevKit or Arduino Nano costs very little, has its own USB port and has all pins free, so it could stay plugged into the laptop by USB with no Wi-Fi.
+The ESP32 is powered by its own USB cable, not from the servo supply, so servo current surges cannot make it restart.
 
 ## Phases
 
@@ -96,7 +88,7 @@ Each phase lists how I will know it works before moving on.
 - **Done when:** opening, closing and moving single fingers in front of the camera is mirrored in Blender with no visible lag.
 
 ### Phase 3: Controller + servo calibration (software built 7 December 2026 and tested against a simulated ESP32; needs the real board uploaded, wired and calibrated, see README.md)
-- Upload the servo program to the ESP32-CAM using the MB, then wire it to the PCA9685 as in the table above.
+- Upload the servo program to the ESP32 (done 8 December 2026), then wire it to the PCA9685 as in the table above.
 - Laptop joins the ESP32's Wi-Fi network and sends test positions.
 - Calibration tool: move one servo at a time in small steps to find its safe open and closed positions. **Never drive a finger past where the linkage stops.** That strips servo gears or bends the linkages.
 - Save the limits and the direction of each servo in a settings file.
@@ -122,7 +114,7 @@ Each phase lists how I will know it works before moving on.
 
 ## Open questions
 
-1. **Are there female-to-female jumper wires?** At least 5 are needed to connect the ESP32-CAM to the PCA9685. *(Needed before Phase 3.)*
+1. **Are there female-to-female jumper wires?** At least 4 are needed to connect the ESP32 to the PCA9685. *(Needed before Phase 3.)*
 2. Did the kit come with documentation or sample code? A channel list or example program would save calibration time.
 3. What exactly is the charger arriving tomorrow (volts and amps on the label)?
 4. Where were the loose green/blue/purple wires on the PCA9685 header meant to connect?

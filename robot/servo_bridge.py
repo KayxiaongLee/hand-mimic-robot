@@ -91,7 +91,7 @@ def run_bridge(config: dict, listen_port: int = LISTEN_PORT, run_seconds: float 
             if not link.connected():
                 status = "Robot not answering: is the laptop on the RobotHand Wi-Fi, and the ESP32 powered?"
             elif not link.servo_board_found():
-                status = "Robot answers, but its servo board is missing: check the 5 wires to the PCA9685"
+                status = "Robot answers, but its servo board is missing: check the 4 wires to the PCA9685 (GND, 3V3->VCC, GPIO21->SDA, GPIO22->SCL)"
             elif last_tracker is None:
                 status = "Robot connected. Waiting for the tracker (servos off)"
             else:

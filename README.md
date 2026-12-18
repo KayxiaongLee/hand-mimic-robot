@@ -8,7 +8,7 @@ A person's hand, seen by the laptop camera, is copied by a servo-driven robot ha
 |---|---|
 | `tracking/` | Phase 1: camera hand tracking. `hand_tracker.py` is the program; `hand_math.py` turns hand points into finger values. |
 | `blender/` | Phase 2: `robot_hand_scene.py` builds the virtual robot hand in Blender and moves it live from the tracker. |
-| `firmware/robot_hand_esp32/` | Phase 3: the program for the ESP32-CAM. It makes the "RobotHand" Wi-Fi network and drives the PCA9685 servo board. Wi-Fi name and password go in `wifi_config.h`: copy `wifi_config.example.h` to make it. |
+| `firmware/robot_hand_esp32/` | Phase 3: the program for the ESP32 board (ESP32-WROOM-32E). It makes the "RobotHand" Wi-Fi network and drives the PCA9685 servo board. Wi-Fi name and password go in `wifi_config.h`: copy `wifi_config.example.h` to make it. |
 | `robot/` | Phase 3: `calibrate_servos.py` (find each servo's channel and safe limits), `servo_bridge.py` (makes the robot follow the tracker), `servo_config.json` (the saved limits). |
 | `models/` | MediaPipe's hand model (`hand_landmarker.task`). |
 | `tests/` | Automatic checks, plus MediaPipe's sample hand photos in `tests/images/`. |
@@ -76,37 +76,37 @@ On this laptop's Intel graphics the hand updates about 28 times a second, keepin
 
 ## Set up the robot (Phase 3)
 
-### 1. Load the program onto the ESP32-CAM
+The controller is an **ESP32-WROOM-32E development board** with a CH340 USB chip. (The first board, an ESP32-CAM, was dead, and its USB adapter used a counterfeit FTDI chip that Windows blocks.)
 
-1. Put the ESP32-CAM on its MB board and plug the MB into the laptop with a micro-USB cable. The camera can stay on; it is not used.
-2. Find its COM port: in Device Manager, under "Ports (COM & LPT)", it shows as "USB-SERIAL CH340 (COMx)". If it is missing, Windows may still be installing the CH340 driver; wait a minute.
-3. Upload (replace `COM5` with your port):
+### 1. Load the program onto the ESP32 (already done on 8 December 2026)
+
+1. Plug the ESP32 board into the laptop with its USB cable. It shows in Device Manager under "Ports (COM & LPT)" as "USB-SERIAL CH340 (COM14)". If it shows as "USB Serial" with a warning sign instead, the CH340 driver is missing: install it from https://www.wch-ic.com/downloads/CH341SER_EXE.html.
+2. Upload (change `COM14` if Windows gave it another number):
 
 ```powershell
-& "$env:LOCALAPPDATA\Programs\Arduino IDE\resources\app\lib\backend\resources\arduino-cli.exe" compile --upload --fqbn esp32:esp32:esp32cam -p COM5 firmware\robot_hand_esp32
+& "$env:LOCALAPPDATA\Programs\Arduino IDE\resources\app\lib\backend\resources\arduino-cli.exe" compile --upload --fqbn esp32:esp32:esp32 -p COM14 firmware\robot_hand_esp32
 ```
 
-If it says it failed to connect, press the MB's RST button just as "Connecting..." appears, then try again.
+The program only needs uploading again if it is changed. It stays on the ESP32 when unplugged.
 
 ### 2. Wire it to the servo board
 
-**Unplug the servo power first.** Take the ESP32-CAM off the MB, then connect 5 female-to-female jumper wires:
+**Unplug the servo power first.** Connect 4 female-to-female jumper wires:
 
-| ESP32-CAM | PCA9685 header |
+| ESP32 board | PCA9685 header |
 |---|---|
 | GND | GND |
-| 3V3 | VCC (**not** 5V: 5 V on these pins damages the ESP32) |
-| IO15 | SDA |
-| IO14 | SCL |
-| 5V | V+ |
+| 3V3 | VCC (**not** 5V or VIN: 5 V on these pins damages the ESP32) |
+| GPIO21 (labelled D21 or 21) | SDA |
+| GPIO22 (labelled D22 or 22) | SCL |
 
-Plug the servo power back in. The ESP32-CAM's red LED (on the back of the board) shows its state:
+Leave the PCA9685's V+ pin unconnected to the ESP32. The ESP32 gets its power from its USB cable (from the laptop, or any USB phone charger), and the servos get theirs from the green power board through the PCA9685's screw terminal. Only GND is shared.
+
+Plug the servo power back in. The ESP32's blue LED shows its state (the red LED next to it is just the power light):
 
 - **Slow blink:** ready, waiting for the laptop.
-- **Fast blink:** it cannot find the servo board. Check the GND, VCC, SDA and SCL wires.
+- **Fast blink:** it cannot find the servo board. Check the GND, 3V3, SDA and SCL wires.
 - **Steady:** receiving positions.
-
-If the ESP32 keeps restarting when servos move (LED pattern starts over), the servo supply is dipping. Give the ESP32 its own 5 V supply and keep only GND shared.
 
 ### 3. Join the robot's Wi-Fi
 

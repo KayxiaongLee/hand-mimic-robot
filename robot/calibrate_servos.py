@@ -203,11 +203,11 @@ def main() -> None:
     if not link.wait_for_robot():
         print("The robot is not answering. Check that:\n"
               "  - the laptop is joined to the RobotHand Wi-Fi network\n"
-              "  - the ESP32 is powered (its red LED blinks)")
+              "  - the ESP32 is powered (its blue LED blinks)")
         sys.exit(1)
     if not link.servo_board_found():
-        print("The robot answers but cannot find its servo board (red LED blinks fast).\n"
-              "Check the GND, 3V3->VCC, IO15->SDA and IO14->SCL wires.")
+        print("The robot answers but cannot find its servo board (blue LED blinks fast).\n"
+              "Check the GND, 3V3->VCC, GPIO21->SDA and GPIO22->SCL wires.")
         sys.exit(1)
     print("Robot connected.\n")
     print(summary(config) + "\n")
